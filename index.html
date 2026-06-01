@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="TD Tracker" />
+<meta name="theme-color" content="#0a2240" />
+<title>Mike &amp; Billy's TD Tracker</title>
+<link rel="manifest" href="/manifest.json" />
+<link rel="apple-touch-icon" href="/icons/icon-180.png" />
+<link rel="apple-touch-icon" sizes="120x120" href="/icons/icon-120.png" />
+<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --navy:#0a2240;--gold:#f5c842;--white:#f5f0e8;
+  --card:#181818;--border:rgba(255,255,255,0.08);
+  --muted:rgba(245,240,232,0.45);--dimmed:rgba(245,240,232,0.2);
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;background:#0d0d0d;color:var(--white);font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none;}
+body{display:flex;flex-direction:column;min-height:100dvh;}
+
+/* TOPBAR */
+.topbar{background:var(--navy);border-bottom:3px solid var(--gold);padding:calc(var(--safe-top) + 10px) 16px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.topbar-title{font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:2px;color:var(--gold);line-height:1;}
+.topbar-sub{font-size:10px;color:rgba(245,200,66,0.4);letter-spacing:1.5px;margin-top:2px;font-family:'DM Mono',monospace;}
+.live-badge{display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:blink 1.4s ease-in-out infinite;flex-shrink:0;}
+.live-dot.paused{background:#444;animation:none;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.2;}}
+
+/* SCROLL */
+.scroll-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 12px calc(var(--safe-bottom) + 24px);}
+
+/* SCREEN */
+.screen.hidden{display:none;}
+
+/* ── CONFIRM ── */
+.conf-section{margin-top:14px;background:var(--card);border:0.5px solid var(--border);border-radius:14px;overflow:hidden;}
+.conf-section-hdr{padding:11px 16px 9px;font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--muted);border-bottom:0.5px solid var(--border);}
+.window-row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:0.5px solid var(--border);}
+.window-row:last-child{border-bottom:none;}
+.wdot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.wdot.morning{background:#60a5fa;}.wdot.afternoon{background:var(--gold);}.wdot.night{background:#c084fc;}
+.winfo{flex:1;}
+.wname{font-size:15px;font-weight:500;color:var(--white);}
+.wtime{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:2px;}
+.wcheck{color:#4ade80;font-size:16px;}
+
+.voice-row{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;}
+.voice-label{font-size:15px;color:var(--white);}
+.toggle{position:relative;width:51px;height:31px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:#333;border-radius:31px;transition:background .2s;cursor:pointer;}
+.toggle-slider::before{content:'';position:absolute;width:27px;height:27px;left:2px;top:2px;background:white;border-radius:50%;transition:transform .2s;}
+.toggle input:checked+.toggle-slider{background:#34c759;}
+.toggle input:checked+.toggle-slider::before{transform:translateX(20px);}
+
+.go-btn{margin-top:20px;width:100%;font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:4px;background:var(--gold);color:var(--navy);border:none;border-radius:14px;padding:18px;cursor:pointer;-webkit-appearance:none;}
+.go-btn:active{opacity:0.8;}
+
+/* ── TRACKER ── */
+.counters-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;}
+.counter-card{border-radius:12px;padding:12px 6px;text-align:center;}
+.counter-card.morning{background:rgba(37,99,235,.13);border:0.5px solid rgba(96,165,250,.22);}
+.counter-card.afternoon{background:rgba(180,120,0,.13);border:0.5px solid rgba(245,200,66,.22);}
+.counter-card.night{background:rgba(109,40,217,.13);border:0.5px solid rgba(192,132,252,.22);}
+.clabel{font-size:9px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;line-height:1.3;}
+.cnum{font-family:'Bebas Neue',sans-serif;font-size:60px;line-height:1;transition:transform .15s cubic-bezier(.36,.07,.19,.97);}
+.counter-card.morning .cnum{color:#60a5fa;}
+.counter-card.afternoon .cnum{color:var(--gold);}
+.counter-card.night .cnum{color:#c084fc;}
+.cnum.bump{transform:scale(1.18);}
+.csub{font-size:9px;color:var(--dimmed);margin-top:2px;font-family:'DM Mono',monospace;}
+
+.total-card{margin-top:8px;background:rgba(245,200,66,.06);border:0.5px solid rgba(245,200,66,.15);border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;}
+.total-left{}
+.total-label{font-size:11px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+.total-breakdown{font-size:10px;color:var(--dimmed);font-family:'DM Mono',monospace;margin-top:3px;}
+.total-num{font-family:'Bebas Neue',sans-serif;font-size:48px;color:var(--gold);line-height:1;transition:transform .15s cubic-bezier(.36,.07,.19,.97);}
+.total-num.bump{transform:scale(1.15);}
+
+.announce-box{margin-top:10px;background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px;min-height:54px;transition:border-color .3s,background .3s;}
+.announce-box.flash{border-color:var(--gold);background:rgba(245,200,66,.07);}
+.aicon{font-size:18px;flex-shrink:0;margin-top:1px;}
+.atext{font-family:'DM Mono',monospace;font-size:12px;line-height:1.55;color:var(--white);}
+.atext .hl{color:var(--gold);font-weight:500;}
+.atext .dim{color:var(--muted);}
+
+.log-header{display:flex;align-items:center;justify-content:space-between;margin-top:16px;margin-bottom:8px;}
+.log-title{font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+.poll-status{font-family:'DM Mono',monospace;font-size:10px;color:var(--dimmed);}
+
+.log-wrap{background:var(--card);border:0.5px solid var(--border);border-radius:12px;overflow:hidden;}
+.log-item{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:0.5px solid rgba(255,255,255,.05);animation:fadein .2s ease-out;}
+@keyframes fadein{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+.log-item:last-child{border-bottom:none;}
+.log-slot{font-size:9px;font-weight:500;letter-spacing:1px;text-transform:uppercase;padding:3px 7px;border-radius:5px;flex-shrink:0;font-family:'DM Mono',monospace;}
+.log-slot.morning{background:rgba(37,99,235,.2);color:#93c5fd;}
+.log-slot.afternoon{background:rgba(180,120,0,.2);color:#fcd34d;}
+.log-slot.night{background:rgba(109,40,217,.2);color:#d8b4fe;}
+.log-num{font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--muted);min-width:26px;flex-shrink:0;}
+.log-main{flex:1;font-size:13px;color:var(--white);min-width:0;}
+.log-team{font-weight:500;color:var(--gold);}
+.log-clock{font-size:10px;color:var(--dimmed);font-family:'DM Mono',monospace;margin-left:5px;}
+.log-empty{padding:24px;text-align:center;font-size:13px;color:var(--dimmed);font-family:'DM Mono',monospace;}
+
+.footer-row{display:flex;gap:8px;margin-top:14px;}
+.ghost-btn{flex:1;padding:13px;background:transparent;border:0.5px solid var(--border);border-radius:10px;color:var(--muted);font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;-webkit-appearance:none;text-align:center;}
+.ghost-btn:active{background:rgba(255,255,255,.05);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">Mike &amp; Billy's TD Tracker</div>
+    <div class="topbar-sub">DraftKings · NFL Sunday</div>
+  </div>
+  <div class="live-badge">
+    <span class="live-dot paused" id="live-dot"></span>
+    <span id="live-label">Standby</span>
+  </div>
+</div>
+
+<div class="scroll-body">
+
+<!-- ══ CONFIRM SCREEN ══ -->
+<div class="screen" id="screen-confirm">
+
+  <div class="conf-section">
+    <div class="conf-section-hdr">Game Windows — Mountain Time</div>
+    <div class="window-row">
+      <span class="wdot morning"></span>
+      <div class="winfo"><div class="wname">Morning</div><div class="wtime">Kickoffs before 2:00 PM · 1pm ET games</div></div>
+      <span class="wcheck">✓</span>
+    </div>
+    <div class="window-row">
+      <span class="wdot afternoon"></span>
+      <div class="winfo"><div class="wname">Afternoon</div><div class="wtime">Kickoffs 2:00–5:59 PM · 4pm ET games</div></div>
+      <span class="wcheck">✓</span>
+    </div>
+    <div class="window-row">
+      <span class="wdot night"></span>
+      <div class="winfo"><div class="wname">Sunday Night</div><div class="wtime">Kickoff 6:00 PM+ · SNF 8:15pm ET</div></div>
+      <span class="wcheck">✓</span>
+    </div>
+  </div>
+
+  <div class="conf-section">
+    <div class="conf-section-hdr">Settings</div>
+    <div class="voice-row">
+      <span class="voice-label">Speak touchdowns aloud</span>
+      <label class="toggle">
+        <input type="checkbox" id="conf-voice" checked />
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <button class="go-btn" onclick="startTracker()">GO — Start Tracking</button>
+
+</div>
+
+<!-- ══ TRACKER SCREEN ══ -->
+<div class="screen hidden" id="screen-tracker">
+
+  <div class="counters-grid">
+    <div class="counter-card morning">
+      <div class="clabel">Morning TDs</div>
+      <div class="cnum" id="cnt-morning">0</div>
+      <div class="csub">11am MT</div>
+    </div>
+    <div class="counter-card afternoon">
+      <div class="clabel">Afternoon TDs</div>
+      <div class="cnum" id="cnt-afternoon">0</div>
+      <div class="csub">2pm MT</div>
+    </div>
+    <div class="counter-card night">
+      <div class="clabel">Sunday Night</div>
+      <div class="cnum" id="cnt-night">0</div>
+      <div class="csub">SNF 6pm MT</div>
+    </div>
+  </div>
+
+  <div class="total-card">
+    <div class="total-left">
+      <div class="total-label">Sunday Total</div>
+      <div class="total-breakdown" id="total-breakdown">0 · 0 · 0</div>
+    </div>
+    <div class="total-num" id="cnt-sunday">0</div>
+  </div>
+
+  <div class="announce-box" id="announce-box">
+    <span class="aicon">📻</span>
+    <span class="atext" id="announce-text" style="color:var(--dimmed)">Live — waiting for first touchdown…</span>
+  </div>
+
+  <div class="log-header">
+    <span class="log-title">Play-by-play</span>
+    <span class="poll-status" id="poll-status">Polling every 30s</span>
+  </div>
+  <div class="log-wrap" id="log-wrap">
+    <div class="log-empty">TDs will appear here automatically.</div>
+  </div>
+
+  <div class="footer-row">
+    <button class="ghost-btn" onclick="goSetup()">⚙ Setup</button>
+    <button class="ghost-btn" onclick="resetAll()">↺ Reset</button>
+  </div>
+
+</div>
+
+</div><!-- /scroll-body -->
+
+<script>
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+const POLL_MS = 30000;
+const S = { morning:0, afternoon:0, night:0, seenIds:new Set(), log:[], voice:true, timer:null };
+
+const el = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function startTracker(){
+  S.voice = el('conf-voice').checked;
+  show('screen-tracker'); hide('screen-confirm');
+  setLive(true);
+  poll();
+  S.timer = setInterval(poll, POLL_MS);
+}
+
+function goSetup(){
+  clearInterval(S.timer); S.timer = null;
+  setLive(false);
+  hide('screen-tracker'); show('screen-confirm');
+}
+
+function resetAll(){
+  S.morning=0; S.afternoon=0; S.night=0; S.seenIds=new Set(); S.log=[];
+  renderCounters(); renderLog();
+  el('announce-text').innerHTML='<span style="color:var(--dimmed)">Live — waiting for first touchdown…</span>';
+  el('announce-box').classList.remove('flash');
+}
+
+async function poll(){
+  el('poll-status').textContent='Fetching…';
+  try{
+    const res = await fetch('/api/touchdowns',{signal:AbortSignal.timeout(12000)});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    processTDs(data);
+    const t = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    el('poll-status').textContent='Updated '+t;
+  }catch{
+    el('poll-status').textContent='Poll failed — retrying…';
+  }
+}
+
+function processTDs(data){
+  if(!data.is_sunday) return;
+  for(const td of data.touchdowns){
+    if(S.seenIds.has(td.id)) continue;
+    S.seenIds.add(td.id);
+    const w = td.window;
+    if(w==='morning') S.morning++;
+    else if(w==='afternoon') S.afternoon++;
+    else S.night++;
+    const wc = w==='morning'?S.morning:w==='afternoon'?S.afternoon:S.night;
+    const tot = S.morning+S.afternoon+S.night;
+    S.log.unshift({...td, wc, tot});
+    renderCounters();
+    renderLog();
+    const wl = w==='morning'?'Morning':w==='afternoon'?'Afternoon':'Sunday Night';
+    doAnnounce(td.team, td.scorer, wl, wc, tot);
+  }
+}
+
+function renderCounters(){
+  bump('cnt-morning',S.morning);
+  bump('cnt-afternoon',S.afternoon);
+  bump('cnt-night',S.night);
+  const tot=S.morning+S.afternoon+S.night;
+  bump('cnt-sunday',tot);
+  el('total-breakdown').textContent=S.morning+' · '+S.afternoon+' · '+S.night;
+}
+
+function bump(id,val){
+  const e=el(id);
+  if(e.textContent!==String(val)){
+    e.textContent=val;
+    e.classList.remove('bump');
+    void e.offsetWidth;
+    e.classList.add('bump');
+    setTimeout(()=>e.classList.remove('bump'),220);
+  }
+}
+
+function renderLog(){
+  const w=el('log-wrap');
+  if(!S.log.length){w.innerHTML='<div class="log-empty">TDs will appear here automatically.</div>';return;}
+  w.innerHTML=S.log.map(e=>{
+    const sl=e.window==='morning'?'AM':e.window==='afternoon'?'PM':'SNF';
+    const tm=(e.period&&e.clock)?'Q'+e.period+' '+e.clock:'';
+    return`<div class="log-item">
+      <span class="log-slot ${e.window}">${sl}</span>
+      <span class="log-num">#${e.tot}</span>
+      <span class="log-main"><span class="log-team">${esc(e.team)}</span> — ${esc(e.scorer)}${tm?'<span class="log-clock">'+esc(tm)+'</span>':''}</span>
+    </div>`;
+  }).join('');
+}
+
+function doAnnounce(team,scorer,wl,wc,tot){
+  const box=el('announce-box'), txt=el('announce-text');
+  box.classList.add('flash');
+  txt.innerHTML=`<span class="hl">Touchdown!</span> <span class="dim">—</span> ${esc(team)}, ${esc(scorer)} <span class="dim">· ${wc} ${wl} · ${tot} Sunday total</span>`;
+  setTimeout(()=>box.classList.remove('flash'),2500);
+  if(S.voice) speak(`Touchdown! ${team}, ${scorer}. ${wc} ${wl} touchdown${wc!==1?'s':''}, ${tot} on the day.`);
+}
+
+function speak(text){
+  if(!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.rate=0.92; u.pitch=1.05;
+  window.speechSynthesis.speak(u);
+}
+
+function setLive(on){
+  el('live-dot').className='live-dot'+(on?'':' paused');
+  el('live-label').textContent=on?'Live':'Standby';
+}
+function show(id){el(id).classList.remove('hidden');}
+function hide(id){el(id).classList.add('hidden');}
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&S.timer) poll();
+});
+</script>
+</body>
+</html>
